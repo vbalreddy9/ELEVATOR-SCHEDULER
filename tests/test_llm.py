@@ -118,7 +118,7 @@ def test_anthropic_bad_shape_and_empty_reply(monkeypatch):
 def test_get_client_prefers_anthropic_then_gemini(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "g-test")
     client = get_client()
-    assert isinstance(client, GeminiClient) and client.model == "gemini-3.8-flash"
+    assert isinstance(client, GeminiClient) and client.model == "gemini-3.5-flash-lite"
     monkeypatch.setenv("ELEVATOR_LLM_MODEL", "gemini-x")
     assert get_client().model == "gemini-x"
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")

@@ -16,7 +16,7 @@ import re
 API_URL = "https://api.anthropic.com/v1/messages"
 DEFAULT_MODEL = "claude-sonnet-5-5"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-GEMINI_DEFAULT_MODEL = "gemini-3.8-flash"
+GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite"
 _MODEL_ID = re.compile(r"^[A-Za-z0-9._-]+$")   # the model id goes into a URL path: refuse anything else
 MAX_REPLY_CHARS = 20_000
 
