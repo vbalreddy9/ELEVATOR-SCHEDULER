@@ -1,8 +1,6 @@
 # Elevator Scheduler
 
-A scheduler for one elevator serving floors 0–5. It includes a tick-by-tick simulator, four dispatch strategies to compare,
-and a browser page that shows the elevator moving and explains each decision.
-
+An intelligent elevator scheduling system implementing an adaptive, direction-aware optimization algorithm to minimize passenger waiting time, travel distance, and unnecessary direction changes. Features dynamic request handling, real-time elevator simulation, and Ai-assisted custom scenario generation and implementation.
 ## Run it
 
 Requires Python 3.10+. Nothing to install: the application uses only the standard library.
