@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elevator scheduler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Design tokens. Spacing follows a 4px grid (4 / 8 / 12 / 16 / 20 / 24). */
+    :root {
+      --navy: #252B5B;
+      --blue: #356AE6;
+      --blue-dark: #2B58C4;
+      --cyan: #25B8D5;
+      --bg: #F5F7FB;
+      --card: #FFFFFF;
+      --ink: #172033;
+      --mute: #64748B;
+      --line: #E2E8F0;
+      --surface: #F8FAFC;
+      --blue-tint: rgba(53, 106, 230, .08);
+      --danger: #DC2626;
+      --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --shadow: 0 1px 2px rgba(23, 32, 51, .04), 0 1px 3px rgba(23, 32, 51, .06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      margin: 0;
+      font: 400 14px/1.5 var(--font);
+      letter-spacing: -0.006em;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header: logo mark on the left, product name over a muted subtitle on the right */
+    header {
+      padding: 12px 24px;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 1px 0 rgba(23, 32, 51, .02);
+    }
+
+    header .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header .brand .logo {
+      flex: none;
+      display: block;
+      width: 40px;
+      height: 40px;
+    }
+
+    .titleblock {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    header h1 {
+      margin: 0;
+      font: 600 20px/24px var(--font);
+      letter-spacing: -0.02em;
+      color: var(--navy);
+    }
+
+    header h1 .light {
+      font-weight: 400;
+      color: var(--blue);
+    }
+
+    .tagline {
+      margin: 0;
+      color: var(--mute);
+      font: 400 12px/16px var(--font);
+      letter-spacing: 0;
+    }
+
+    /* Controls */
+    label {
+      color: var(--mute);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    select,
+    button,
+    input[type=range] {
+      font: inherit;
+      color: var(--ink);
+    }
+
+    select,
+    button {
+      font: 500 14px/20px var(--font);
+      min-height: 36px;
+      padding: 0 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+
+    select:hover,
+    button:hover {
+      background: var(--surface);
+      border-color: #CBD5E1;
+    }
+
+    select:focus-visible,
+    button:focus-visible,
+    input[type=range]:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--blue-dark);
+      border-color: var(--blue-dark);
+    }
+
+    input[type=range] {
+      accent-color: var(--blue);
+    }
+
+    /* Page layout */
+    main {
+      min-height: 70vh;
+      align-content: start;
+      display: grid;
+      grid-template-columns: minmax(340px, 500px) 1fr;
+      gap: 16px;
+      padding: 16px 24px;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .below {
+      min-height: 30vh;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 0 24px 24px;
+    }
+
+    .below>.card {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 200px;
+    }
+
+    .grid2 {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .sectionhead {
+      padding: 0 24px;
+    }
+
+    .sectionhead.row {
+      padding: 4px 0 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .sectiontitle {
+      margin: 0;
+      font-size: 20px;
+      line-height: 28px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--navy);
+    }
+
+    .sectionsub {
+      margin: 4px 0 0;
+      color: var(--mute);
+    }
+
+    footer {
+      margin-top: auto;
+      background: var(--card);
+      border-top: 1px solid var(--line);
+      padding: 16px 24px;
+      color: var(--mute);
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    footer .inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px 32px;
+      flex-wrap: wrap;
+    }
+
+    footer .about {
+      margin: 0;
+    }
+
+    footer .about .name {
+      color: var(--navy);
+      font-weight: 600;
+    }
+
+    footer .about .sep {
+      margin: 0 8px;
+      color: #CBD5E1;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0 0 12px;
+      color: var(--navy);
+      display: inline-block;
+    }
+
+    .desc {
+      color: var(--mute);
+      margin: 0 0 12px;
+    }
+
+    .scenariopick {
+      margin: 0 0 12px;
+    }
+
+    .note {
+      color: var(--mute);
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    #error-message {
+      color: var(--danger);
+      margin: 0 24px;
+    }
+
+    /* Simulator (used twice: large for adaptive, small in the comparison panel). Size comes from --fh / --cw. */
+    .sim {
+      --fh: 72px;
+      --cw: 112px;
+    }
+
+    .sim.mini {
+      --fh: 40px;
+      --cw: 64px;
+      font-size: 12px;
+    }
+
+    .building {
+      position: relative;
+    }
+
+    .floor {
+      display: grid;
+      grid-template-columns: 28px var(--cw) 1fr;
+      align-items: center;
+      height: var(--fh);
+      border-bottom: 1px solid var(--line);
+      transition: background .2s ease;
+    }
+
+    .floor:last-child {
+      border-bottom: 0;
+    }
+
+    .floor.active {
+      background: var(--blue-tint);
+    }
+
+    .floor .num {
+      font-weight: 600;
+      color: var(--mute);
+    }
+
+    .floor.active .num {
+      color: var(--navy);
+    }
+
+    .shaft {
+      height: 100%;
+      border-left: 1px solid #CBD5E1;
+      border-right: 1px solid #CBD5E1;
+      background: linear-gradient(180deg, var(--surface), #F1F5F9);
+    }
+
+    .queue {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding-left: 12px;
+    }
+
+    .chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--blue-tint);
+      border: 1px solid rgba(53, 106, 230, .28);
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .sim.mini .chip {
+      padding: 0 6px;
+      font-size: 11px;
+    }
+
+    .chip.down::after {
+      content: " ↓";
+    }
+
+    .chip.up::after {
+      content: " ↑";
+    }
+
+    .car {
+      position: absolute;
+      left: 28px;
+      width: var(--cw);
+      height: calc(var(--fh) - 8px);
+      margin-top: 0;
+      border-radius: 8px;
+      background: var(--blue);
+      color: #fff;
+      transition: top .25s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+      padding: 2px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(53, 106, 230, .30);
+    }
+
+    .sim.mini .car {
+      font-size: 10px;
+      line-height: 1.15;
+    }
+
+    .car.dwell {
+      background: var(--cyan);
+      color: var(--navy);
+      animation: doors-open 1s ease-out infinite;
+    }
+
+    .car .dirmark {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .sim.mini .car .dirmark {
+      font-size: 12px;
+    }
+
+    @keyframes doors-open {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(37, 184, 213, .55);
+      }
+
+      50% {
+        box-shadow: 0 0 0 6px rgba(37, 184, 213, 0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .car.dwell {
+        animation: none;
+      }
+
+      .car {
+        transition: none;
+      }
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .controls input[type=range] {
+      flex: 1;
+      min-width: 100px;
+    }
+
+    .sim.mini .controls {
+      gap: 8px;
+    }
+
+    .sim.mini .controls button,
+    .sim.mini .controls select {
+      min-height: 28px;
+      padding: 0 8px;
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    .tick {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Tables */
+    table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    th,
+    td {
+      text-align: right;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    td {
+      color: var(--ink);
+    }
+
+    th {
+      color: var(--mute);
+      background: var(--surface);
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: .01em;
+    }
+
+    tr.sel td {
+      background: #F1F5FF;
+      font-weight: 600;
+    }
+
+    tr.out td {
+      opacity: .6;
+    }
+
+    tr.out td.bad {
+      opacity: 1;
+    }
+
+    td.bad {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    td.best {
+      font-weight: 600;
+      box-shadow: inset 0 -2px 0 var(--cyan);
+    }
+
+    .verdict {
+      margin: 12px 0 0;
+      padding: 8px 12px;
+      border-left: 3px solid var(--blue);
+      background: #F8FAFF;
+      border-radius: 0 8px 8px 0;
+      color: var(--ink);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      line-height: 16px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--navy);
+      margin-right: 8px;
+      font-weight: 500;
+    }
+
+    /* Event log and AI assistant */
+    #event-log {
+      max-height: 216px;
+      overflow: auto;
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 12px;
+      line-height: 20px;
+    }
+
+    #event-log div {
+      padding: 0;
+      color: var(--mute);
+    }
+
+    #event-log div.now {
+      color: var(--navy);
+      font-weight: 600;
+    }
+
+    #event-log div.future {
+      opacity: .4;
+    }
+
+    textarea {
+      width: 100%;
+      font: 400 14px/20px var(--font);
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 12px;
+      resize: vertical;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+    textarea:hover {
+      border-color: #CBD5E1;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(53, 106, 230, .15);
+    }
+
+    .aitext {
+      margin: 12px 0 0;
+      white-space: pre-wrap;
+      color: var(--ink);
+    }
+
+    .aitext.error {
+      color: var(--danger);
+    }
+
+    /* Comparison panel */
+    #compare-panel {
+      width: 100%;
+      margin: 20px 0 0;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .cmphead {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    #compare-description {
+      text-align: center;
+    }
+
+    .cmpbody {
+      display: grid;
+      grid-template-columns: minmax(260px, 340px) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .cmpbody {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tablewrap {
+      overflow-x: auto;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect width="40" height="40" rx="10" fill="#252B5B" />
+        <rect x="11" y="7" width="18" height="26" rx="3" stroke="#fff" stroke-opacity=".28" stroke-width="1.5" />
+        <rect x="14" y="17" width="12" height="13" rx="2" fill="#356AE6" />
+        <path d="M17 12.5 20 9.5l3 3" stroke="#25B8D5" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round" />
+        <path d="M20 21v5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-opacity=".85" />
+      </svg>
+      <div class="titleblock">
+        <h1>Elevator <span class="light">scheduler</span></h1>
+        <p class="tagline">Less waiting, less wasted movement</p>
+      </div>
+    </div>
+  </header>
+  <div id="error-message"></div>
+  <main>
+    <section class="card">
+      <h2>Building · adaptive</h2>
+      <div class="scenariopick"><label>Scenario <select id="scenario-select"></select></label></div>
+      <p class="desc" id="scenario-description"></p>
+      <div id="main-simulator"></div>
+    </section>
+    <div class="grid2">
+      <section class="card">
+        <h2>What happened</h2>
+        <div id="event-log"></div>
+      </section>
+      <section class="card">
+        <h2>AI assistant</h2>
+        <p class="note" id="assistant-status">Describe your scenario to add it to the list and test it.</p>
+        <textarea id="scenario-text" rows="3"
+          placeholder="Describe traffic, e.g. “Six people at 5 PM, four on floors 3-5 going to Ground, the car starts on floor 2”"></textarea>
+        <div class="controls">
+          <button id="generate-button">Generate scenario</button>
+        </div>
+        <p id="assistant-output" class="aitext"></p>
+      </section>
+      <section class="card">
+        <h2>Passenger details</h2>
+        <table id="passenger-table"></table>
+      </section>
+    </div>
+  </main>
+  <div class="below">
+    <section class="card">
+      <div class="sectionhead row">
+        <div>
+          <h2 class="sectiontitle">Compare with other strategies</h2>
+          <p class="sectionsub">Run the scenarios under different explored strategies and see the metrics.</p>
+        </div>
+        <button id="compare-toggle" class="primary">Show comparison</button>
+      </div>
+      <div id="compare-panel" hidden>
+        <div class="cmphead">
+          <label>Scenario <select id="compare-scenario"></select></label>
+          <label>Strategy <select id="compare-strategy"></select></label>
+        </div>
+        <p class="desc" id="compare-description"></p>
+        <div class="cmpbody">
+          <div id="compare-simulator"></div>
+          <div>
+            <div class="tablewrap">
+              <table id="compare-table"></table>
+            </div>
+            <p class="verdict" id="verdict"></p>
+            <p class="note" id="compare-note" hidden></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <div class="inner">
+      <p class="about"><span class="name">Elevator scheduler</span><span class="sep">/</span>Adaptive dispatching for an
+        elevator</p>
+      <p class="about">4 dispatch strategies · Look-ahead planning · Side-by-side comparison · AI scenario builder</p>
+    </div>
+  </footer>
+  <script>
+    const byId = id => document.getElementById(id);
+    let catalog, mainRun, customScenario = null, mainSimulator, compareSimulator;
+
+    function buildElement(tag, text, className) {
+      const element = document.createElement(tag);
+      if (text !== undefined) element.textContent = text;
+      if (className) element.className = className;
+      return element;
+    }
+
+    async function callApi(path, body) {
+      const response = await fetch(path, body
+        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+        : undefined);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || response.statusText);
+      return payload;
+    }
+
+    function showError(error) { byId('error-message').textContent = error.message || String(error); }
+    function clearError() { byId('error-message').textContent = ''; }
+
+    /* ---- Simulator: one building with its own Play / Step / Reset / seek controls. Instances never share state. ---- */
+    const SIMULATOR_TEMPLATE = `
+  <div class="building"><div class="car"><span class="dirmark"></span><span class="load"></span></div></div>
+  <div class="controls">
+    <button class="primary play">▶ Play</button>
+    <button class="step">Step</button>
+    <button class="reset">⟲</button>
+    <input class="seek" type="range" min="0" value="0">
+    <select class="speed"><option value="700">slow</option><option value="350" selected>normal</option><option value="120">fast</option></select>
+  </div>
+  <p class="note tick"></p>`;
+
+    function ElevatorSimulator(container, { mini = false, onFrame = null } = {}) {
+      container.className = 'sim' + (mini ? ' mini' : '');
+      container.innerHTML = SIMULATOR_TEMPLATE;        // static markup only; no user data goes through innerHTML
+      const find = selector => container.querySelector(selector);
+      const building = find('.building'), car = find('.car'), seekBar = find('.seek');
+      const playButton = find('.play'), speedSelect = find('.speed');
+      let run = null, frameIndex = 0, timer = null, topFloor = 5, floorHeight = 62;
+
+      const readFloorHeight = () => parseFloat(getComputedStyle(container).getPropertyValue('--fh')) || 62;
+      const carOffset = floor => (topFloor - floor) * floorHeight + 3;
+
+      function pause() {
+        clearInterval(timer);
+        timer = null;
+        playButton.textContent = '▶ Play';
+      }
+
+      function play() {
+        if (!run) return;
+        if (frameIndex >= run.frames.length - 1) showFrame(0);
+        playButton.textContent = '⏸ Pause';
+        timer = setInterval(() => showFrame(frameIndex + 1), +speedSelect.value);
+      }
+
+      function showFrame(requestedIndex) {
+        if (!run) return;
+        frameIndex = Math.max(0, Math.min(run.frames.length - 1, requestedIndex));
+        const frame = run.frames[frameIndex];
+        car.style.top = carOffset(frame.floor) + 'px';
+        car.classList.toggle('dwell', frame.action === 'dwell');
+        car.querySelector('.dirmark').textContent = frame.dir === 'up' ? '▲' : frame.dir === 'down' ? '▼' : '■';
+        car.querySelector('.load').textContent = frame.onboard.length ? 'in car: ' + frame.onboard.join(', ') : 'empty';
+        const passengersById = Object.fromEntries(run.passengers.map(passenger => [passenger.id, passenger]));
+        building.querySelectorAll('.floor').forEach(floorRow => {
+          const queue = floorRow.querySelector('.queue');
+          queue.replaceChildren();
+          for (const id of frame.waiting) {
+            const passenger = passengersById[id];
+            if (passenger.origin === +floorRow.dataset.floor) {
+              queue.append(buildElement('span', id, 'chip ' + (passenger.dest < passenger.origin ? 'down' : 'up')));
+            }
+          }
+        });
+        building.querySelectorAll('.floor').forEach(floorRow => floorRow.classList.toggle('active', +floorRow.dataset.floor === frame.floor));
+        seekBar.value = frameIndex;
+        find('.tick').textContent = `t = ${frame.t} · floor ${frame.floor === 0 ? 'G' : frame.floor} · last action: ${frame.action}`;
+        if (onFrame) onFrame(frame, run);
+        if (frameIndex >= run.frames.length - 1) pause();
+      }
+
+      function loadRun(newRun, scenario) {
+        pause();
+        run = newRun;
+        topFloor = scenario.top;
+        floorHeight = readFloorHeight();
+        building.querySelectorAll('.floor').forEach(floorRow => floorRow.remove());
+        for (let floor = scenario.top; floor >= scenario.bottom; floor--) {
+          const floorRow = buildElement('div', undefined, 'floor');
+          floorRow.dataset.floor = floor;
+          floorRow.append(buildElement('span', floor === 0 ? 'G' : floor, 'num'),
+            buildElement('div', undefined, 'shaft'), buildElement('div', undefined, 'queue'));
+          building.append(floorRow);
+        }
+        seekBar.max = run.frames.length - 1;
+        showFrame(0);
+      }
+
+      playButton.onclick = () => (timer ? pause() : play());
+      find('.step').onclick = () => { pause(); showFrame(frameIndex + 1); };
+      find('.reset').onclick = () => { pause(); showFrame(0); };
+      seekBar.oninput = event => { pause(); showFrame(+event.target.value); };
+      speedSelect.onchange = () => { if (timer) { pause(); play(); } };
+      return { loadRun, pause };
+    }
+
+    /* ---- Scenario helpers ---- */
+    const CUSTOM_SCENARIO_VALUE = '__custom__';
+    const findScenario = value => (value === CUSTOM_SCENARIO_VALUE
+      ? customScenario : catalog.scenarios.find(scenario => scenario.name === value));
+    const fetchRun = (value, strategy) => (value === CUSTOM_SCENARIO_VALUE
+      ? callApi('/api/run', { scenario: customScenario, strategy })
+      : callApi(`/api/run?scenario=${encodeURIComponent(value)}&strategy=${strategy}`));
+    const fetchComparison = value => (value === CUSTOM_SCENARIO_VALUE
+      ? callApi('/api/compare', { scenario: customScenario })
+      : callApi('/api/compare?scenario=' + encodeURIComponent(value)));
+
+    async function initialise() {
+      catalog = await callApi('/api/catalog');
+      mainSimulator = ElevatorSimulator(byId('main-simulator'), { onFrame: (frame, run) => { drawEventLog(frame.t, run); drawPassengerTable(frame.t, run); } });
+      compareSimulator = ElevatorSimulator(byId('compare-simulator'), { mini: true });
+      for (const scenario of catalog.scenarios) {
+        byId('scenario-select').append(new Option(scenario.name, scenario.name));
+        byId('compare-scenario').append(new Option(scenario.name, scenario.name));
+      }
+      for (const strategy of catalog.strategies) byId('compare-strategy').append(new Option(strategy, strategy));
+      byId('scenario-select').value = 'brief-car-at-ground';
+      byId('compare-scenario').value = 'brief-car-at-ground';
+      byId('compare-strategy').value = catalog.strategies.includes('sstf') ? 'sstf' : catalog.strategies[0];
+      byId('scenario-select').onchange = loadMainView;
+      byId('compare-scenario').onchange = loadComparisonView;
+      byId('compare-strategy').onchange = loadComparisonView;
+      byId('compare-toggle').onclick = toggleComparison;
+      byId('generate-button').onclick = generateScenario;
+      await loadMainView();
+    }
+
+    /* ---- Main view: adaptive strategy only ---- */
+    async function loadMainView() {
+      clearError();
+      const value = byId('scenario-select').value;
+      const scenario = findScenario(value);
+      try {
+        mainRun = await fetchRun(value, 'adaptive');
+      } catch (error) {
+        return showError(error);
+      }
+      byId('scenario-description').textContent = scenario.description;
+      byId('assistant-output').textContent = '';
+      mainSimulator.loadRun(mainRun, scenario);    // also draws the log and the passenger table for tick 0
+    }
+
+    function drawEventLog(currentTick, run) {
+      const eventLog = byId('event-log');
+      eventLog.replaceChildren();
+      let latestEntry = null;
+      for (const event of run.events) {
+        const state = event.t > currentTick ? 'future' : event.t === currentTick ? 'now' : '';
+        const entry = buildElement('div', `t=${String(event.t).padStart(2)}  ${event.text}`, state);
+        eventLog.append(entry);
+        if (event.t <= currentTick) latestEntry = entry;
+      }
+      if (latestEntry) latestEntry.scrollIntoView({ block: 'nearest' });
+    }
+
+    /* Fills in as the playback advances, using the same rule as the event log: a value appears once its tick is reached. */
+    function drawPassengerTable(currentTick, run) {
+      const table = byId('passenger-table');
+      table.replaceChildren();
+      const header = buildElement('tr');
+      ['id', 'from', 'to', 'asked', 'boarded', 'exited', 'wait', 'ride']
+        .forEach(label => header.append(buildElement('th', label)));
+      table.append(header);
+      const showWhenReached = (tick, value) => (tick <= currentTick ? value : '');
+      for (const passenger of run.passengers) {
+        const tableRow = buildElement('tr');
+        [passenger.id, passenger.origin, passenger.dest,
+        showWhenReached(passenger.requested, passenger.requested),
+        showWhenReached(passenger.boarded, passenger.boarded),
+        showWhenReached(passenger.alighted, passenger.alighted),
+        showWhenReached(passenger.boarded, passenger.wait),
+        showWhenReached(passenger.alighted, passenger.ride)]
+          .forEach(value => tableRow.append(buildElement('td', value)));
+        table.append(tableRow);
+      }
+    }
+
+    /* ---- AI assistant: generated scenarios are added to the scenario lists, not played automatically ---- */
+    async function generateScenario() {
+      clearError();
+      const output = byId('assistant-output');
+      output.classList.remove('error');
+      output.textContent = 'Generating…';
+      try {
+        const reply = await callApi('/api/llm/scenario', { text: byId('scenario-text').value });
+        customScenario = reply.scenario;
+        for (const select of [byId('scenario-select'), byId('compare-scenario')]) {
+          const alreadyListed = [...select.options].some(option => option.value === CUSTOM_SCENARIO_VALUE);
+          if (!alreadyListed) select.append(new Option('Custom Scenario', CUSTOM_SCENARIO_VALUE));
+        }
+        if (byId('scenario-select').value === CUSTOM_SCENARIO_VALUE) await loadMainView();   // keep the visible run in step
+        output.textContent =
+          'Scenario added. You can now choose it from the scenario list and play it to test it.';
+      } catch (error) {
+        output.classList.add('error');
+        output.textContent = error.message || String(error);      // shown under the button, not at the top of the page
+      }
+    }
+
+    /* ---- Comparison panel: its own scenario, strategy and mini simulator ---- */
+    async function toggleComparison() {
+      const panel = byId('compare-panel');
+      panel.hidden = !panel.hidden;
+      byId('compare-toggle').textContent = panel.hidden ? 'Show comparison' : 'Hide comparison';
+      if (panel.hidden) {
+        compareSimulator.pause();
+        return;
+      }
+      await loadComparisonView();
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    async function loadComparisonView() {
+      clearError();
+      const value = byId('compare-scenario').value;
+      const strategy = byId('compare-strategy').value;
+      const scenario = findScenario(value);
+      try {
+        const [run, comparison] = await Promise.all([fetchRun(value, strategy), fetchComparison(value)]);
+        byId('compare-description').textContent = scenario.description;
+        compareSimulator.loadRun(run, scenario);
+        drawComparisonTable(comparison, strategy);
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    function drawComparisonTable(comparison, selectedStrategy) {
+      const columns = [['avg_wait', 'avg wait'], ['avg_ride', 'avg ride'], ['avg_total', 'journey'], ['p95_wait', 'p95 wait'],
+      ['floors_moved', 'floors'], ['reversals', 'rev'], ['finished_at', 'finish'], ['wrong_way_rides', 'wrong-way']];
+      const table = byId('compare-table');
+      table.replaceChildren();
+      const header = buildElement('tr');
+      header.append(buildElement('th', 'strategy'));
+      columns.forEach(([, label]) => header.append(buildElement('th', label)));
+      table.append(header);
+
+      // An older server (started before the wrong-way metric existed) sends no such field: say so, don't crash.
+      const isServerOutOfDate = Object.values(comparison.metrics).some(metrics => metrics.wrong_way_rides === undefined);
+      if (isServerOutOfDate) Object.values(comparison.metrics).forEach(metrics => { metrics.wrong_way_rides = 0; });
+
+      // Only strategies that respect the direction rule (no wrong-way rides) can be ranked best.
+      const strategyEntries = Object.entries(comparison.metrics);
+      const rankedEntries = strategyEntries.filter(([, metrics]) => metrics.wrong_way_rides === 0);
+      const unrankedNames = strategyEntries.filter(([, metrics]) => metrics.wrong_way_rides > 0).map(([name]) => name);
+      const note = byId('compare-note');
+      note.hidden = unrankedNames.length === 0;
+      note.textContent = unrankedNames.length
+        ? `${unrankedNames.join(', ')} picks the nearest request, which carries riders away from their destination. That conflicts with the aim of avoiding unnecessary movement, so it is not ranked.`
+        : '';
+      const bestValues = Object.fromEntries(columns.map(([key]) =>
+        [key, Math.min(...rankedEntries.map(([, metrics]) => metrics[key]))]));
+
+      for (const [name, metrics] of strategyEntries) {
+        const isUnranked = metrics.wrong_way_rides > 0;
+        const tableRow = buildElement('tr', undefined, (name === selectedStrategy ? 'sel ' : '') + (isUnranked ? 'out' : ''));
+        const nameCell = buildElement('td', name);
+        if (isUnranked) nameCell.append(buildElement('span', 'breaks direction rule', 'badge'));
+        tableRow.append(nameCell);
+        columns.forEach(([key]) => {
+          const isWrongWay = key === 'wrong_way_rides' && metrics[key] > 0;
+          const isBest = !isUnranked && metrics[key] === bestValues[key];
+          tableRow.append(buildElement('td', isWrongWay ? metrics[key] + ' ✗' : metrics[key],
+            isWrongWay ? 'bad' : isBest ? 'best' : ''));
+        });
+        table.append(tableRow);
+      }
+
+      // Verdict: best ranked strategy = lowest journey time, then earliest finish. Ties are listed, not hidden.
+      const verdict = byId('verdict');
+      verdict.replaceChildren();
+      if (isServerOutOfDate) {
+        verdict.append(buildElement('b', 'Out-of-date server: '), document.createTextNode(
+          'stop it (Ctrl+C) and run python3 -m elevator serve again to see the wrong-way column and the direction-rule verdict.'));
+        return;
+      }
+      if (!rankedEntries.length) {
+        verdict.append(document.createTextNode('No strategy respects the direction rule in this scenario.'));
+        return;
+      }
+      const isBetter = (a, b) => a.avg_total < b.avg_total || (a.avg_total === b.avg_total && a.finished_at < b.finished_at);
+      const best = rankedEntries.reduce((leader, [, metrics]) => (isBetter(metrics, leader) ? metrics : leader), rankedEntries[0][1]);
+      const winners = rankedEntries
+        .filter(([, metrics]) => metrics.avg_total === best.avg_total && metrics.finished_at === best.finished_at)
+        .map(([name]) => name);
+      verdict.append(buildElement('b', 'Best strategy that respects direction: '),
+        document.createTextNode(winners.join(' = ')),
+        document.createTextNode(winners.length > 1 ? ' (tied on journey time and finish)' : ''));
+    }
+
+    initialise().catch(showError);
+  </script>
+</body>
+
+</html>
