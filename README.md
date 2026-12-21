@@ -111,9 +111,3 @@ traffic and large when an empty car is facing away from the work (finish tick 8 
 matches the best possible result under the direction rule. It is not claimed to be optimal in general.
 `python3 -m benchmarks.run` prints the full tables.
 
-## Limits
-
-* One elevator with unlimited capacity. Multiple cars and capacity limits are the natural next steps.
-* The scheduler knows only the requests made so far.
-* The Anthropic and Gemini connections are tested with mocked responses and have not been run against the live services.
-* The page loads the Inter font from Google Fonts and falls back to the system font when offline.
